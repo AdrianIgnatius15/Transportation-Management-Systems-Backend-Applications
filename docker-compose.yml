@@ -20,6 +20,18 @@ services:
       SeaweedFS__ServiceURL: http://seaweedfs:8333
       RabbitMQ__HostName: rabbitmq
 
+  tracking-service-rest-api:
+    image: adrianjoseph15/transportation-management-system-tracking-service-rest-api-application:latest
+    container_name: tracking-service-rest-api
+    ports:
+      - "5232:5232"
+    environment:
+      ASPNETCORE_URLS: http://+:5232
+      ASPNETCORE_ENVIRONMENT: Development
+      # ConnectionStrings__TMS-Database: "Host=timescaledb;Port=5432;Database=tms;Username=tms;Password=dev@4322"
+      SeaweedFS__ServiceURL: http://seaweedfs:8333
+      RabbitMQ__HostName: rabbitmq
+
   document-service-rest-api:
     image: adrianjoseph15/transportation-management-system-document-service-rest-api-application:latest
     container_name: document-service-rest-api
