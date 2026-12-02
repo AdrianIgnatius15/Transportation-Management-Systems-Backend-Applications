@@ -180,3 +180,33 @@ Support of RabbitMQ as light-weight option for now, is now prevalent accross the
           - ./rabbitmq/queue/data:/var/lib/rabbitmq
           - ./rabbitmq/queue/log/:/var/log/rabbitmq
       ```
+
+### 2. Integrating SignalR & Testing it
+
+Integrating SignalR is vital as compared to the very native and powerful WebSockets, SignalR is natively developed by .NET and it has also created client side libraries for front-end application frameworks, from Angular to mobile app frameworks like Android Native Development & IOS Swift.
+
+To create SignalR on the REST API application, a developer needs to create what is called as a "Hub Controller" and it code architecture mimics the REST APIs MVC (Model-View-Controller) principal. Here's the sample code to integrate it on the REST API application:
+
+      ```C#
+      public class TrackingHubController : Hub
+      ```
+
+Then, register this "Hub Controller" in `Program.cs` and it's done:
+
+      ```C#
+      app.MapHub<TrackingHubController>("/hubs/tracking");
+      ```
+
+To test it, here's the following code you need to test it using Postman:
+
+    ```first-call
+    URL: ws://localhost:5046/hubs/tracking
+    Message: {"protocol":"json","version":1}
+    ```
+
+    ```next-call-to-send-message
+    URL: ws://localhost:5046/hubs/tracking
+    Message: {"type":1,"invocationId": "1","target":"ReceiveOrderShipmentUpdatesFromDriver","arguments":["3fa85f64-5717-4562-b3fc-2c963f66afa6",{"eventType":1,"description":"Driver departed warehouse","latitude":2.9317,"longitude":101.4667}]}
+    ```
+
+Run the first call and then the second call again. Ensure the port number is what you will be running, feel free to change it.
