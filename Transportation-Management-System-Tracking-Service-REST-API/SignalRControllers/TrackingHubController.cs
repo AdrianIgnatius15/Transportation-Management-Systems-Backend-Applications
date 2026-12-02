@@ -6,7 +6,7 @@ using Transportation_Management_System_Tracking_Service_REST_API.Middlewares.Int
 
 namespace Transportation_Management_System_Tracking_Service_REST_API.SignalRControllers
 {
-    [Authorize]
+    // [Authorize]
     public class TrackingHubController : Hub
     {
         private readonly IMQProducer _mqProducer;
@@ -27,6 +27,7 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.SignalRCont
 
         public async Task ReceiveOrderShipmentUpdatesFromDriver(string orderId, TrackingEventCreateDto trackingEventCreateDto)
         {
+            Console.WriteLine($"Data incoming {orderId}");
             var driverUserId = Context.UserIdentifier ?? Context.ConnectionId;
             Console.WriteLine($"Driver ID: {driverUserId}");
             // await Clients.Group(GroupName(orderId)).SendAsync("ReceiveOrderShipmentLocation", trackingEventCreateDto);
@@ -38,7 +39,7 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.SignalRCont
                 trackingEventCreateDto.Longitude,
                 new DateTime()
             );
-            await _mqProducer.SendMessage<TrackingEventPublishedEvent>(trackingEvent);
+            await _mqProducer.SendTrackingOrderShipmentUpdates<TrackingEventPublishedEvent>(trackingEvent);
         }
     }
 }
