@@ -48,6 +48,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
 
                 // await InitializeMqConsumerListenerForShipmentDocuments(_channel, stoppingToken);
                 await InitializeMqConsumerListenerForOrderEvents(_channel, stoppingToken);
+                await InitializeMqConsumerListenerForTrackingEvents(_channel, stoppingToken);
 
                 await Task.Delay(Timeout.Infinite, stoppingToken);
             }
@@ -85,7 +86,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     if (root.TryGetProperty("eventType", out var eventTypeProp))
                     {
                         string eventType = eventTypeProp.GetString() ?? "UNKNOWN";
-                        _logger.LogInformation($"[AMQP EX-ROUTE] [{trackingMqConfig?.ExchangeName ?? ""}] Received context identifier: {eventType}");
+                        _logger.LogInformation($"[AMQP EX-ROUTE] [{"shipment.tracking.exchange"}] Received context identifier: {eventType}");
 
                         // Forward deserialization targeting into our shared polymorphic handler switcher matrix
                         await RouteEventToSpecificHandlerAsync(eventType, rawJsonMessage);
@@ -96,7 +97,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {trackingMqConfig?.ExchangeName ?? ""}");
+                    _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {"shipment.tracking.exchange"}");
 
                     // Negative acknowledgement: Rolls back message onto the Docker queue safely
                     await channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
@@ -153,12 +154,9 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
 
         private async Task InitializeMqConsumerListenerForTrackingEvents(IChannel channel, CancellationToken stoppingToken)
         {
-            var mqConfigList = _configuration.GetSection("RabbitMqTopology:Bindings").Get<List<RabbitMQConfig>>();
-            var trackingMqConfig = mqConfigList?.FirstOrDefault(config => config.Id == "shipment-tracking");
-
-            await channel.ExchangeDeclareAsync(trackingMqConfig?.ExchangeName ?? "", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-            await channel.QueueDeclareAsync(queue: trackingMqConfig?.QueueName ?? "", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-            await channel.QueueBindAsync(trackingMqConfig?.QueueName ?? "", trackingMqConfig?.ExchangeName ?? "", trackingMqConfig?.RoutingKeyPattern ?? "", cancellationToken: stoppingToken);
+            await channel.ExchangeDeclareAsync("shipment.tracking.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
+            await channel.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
+            await channel.QueueBindAsync(queue: "tms-order-service", "shipment.tracking.exchange", "tms.tracking.#", cancellationToken: stoppingToken);
 
             var consumer = new AsyncEventingBasicConsumer(channel);
 
@@ -175,7 +173,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     if (root.TryGetProperty("eventType", out var eventTypeProp))
                     {
                         string eventType = eventTypeProp.GetString() ?? "UNKNOWN";
-                        _logger.LogInformation($"[AMQP EX-ROUTE] [{trackingMqConfig?.ExchangeName ?? ""}] Received context identifier: {eventType}");
+                        _logger.LogInformation($"[AMQP EX-ROUTE] [{"shipment.tracking.exchange"}] Received context identifier: {eventType}");
 
                         // Forward deserialization targeting into our shared polymorphic handler switcher matrix
                         await RouteEventToSpecificHandlerAsync(eventType, rawJsonMessage);
@@ -186,7 +184,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {trackingMqConfig?.ExchangeName ?? ""}");
+                    _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {"shipment.tracking.exchange"}");
 
                     // Negative acknowledgement: Rolls back message onto the Docker queue safely
                     await channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
