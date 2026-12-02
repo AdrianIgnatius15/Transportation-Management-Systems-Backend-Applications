@@ -22,9 +22,6 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
             var connection = await _mQConnection.GetConnectionAsync();
             using var channel = await connection.CreateChannelAsync();
 
-            var rabbitMQTopology = _configuration.GetSection("RabbitMqTopology:Bindings").Get<List<QueueConfiguration>>() ?? [];
-            var trackingQueueConfiguration = rabbitMQTopology.FirstOrDefault(queueConfig => queueConfig.Id == "shipment-tracking");
-
             await channel.QueueDeclareAsync(queue: "tms-queue", durable: true, exclusive: true, autoDelete: false);
 
             var messageToSend = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message));
@@ -50,17 +47,14 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
             var connection = await _mQConnection.GetConnectionAsync();
             using var channel = await connection.CreateChannelAsync();
 
-            var rabbitMQTopology = _configuration.GetSection("RabbitMqTopology:Bindings").Get<List<QueueConfiguration>>() ?? [];
-            var trackingQueueConfiguration = rabbitMQTopology.FirstOrDefault(queueConfig => queueConfig.Id == "shipment-tracking");
-
-            await channel.QueueDeclareAsync(queue: trackingQueueConfiguration?.QueueName ?? "tms-queue", durable: true, exclusive: true, autoDelete: false);
+            await channel.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false);
 
             var messageToSend = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(trackingEvent));
             try
             {
                 await channel.BasicPublishAsync(
-                    exchange: trackingQueueConfiguration?.ExchangeName ?? "shipment.tracking.exchange",
-                    routingKey: trackingQueueConfiguration?.RoutingKeyPattern ?? "tms.tracking.updates",
+                    exchange: "shipment.tracking.exchange",
+                    routingKey: "tms.tracking.updates",
                     mandatory: true,
                     body: messageToSend
                 );
