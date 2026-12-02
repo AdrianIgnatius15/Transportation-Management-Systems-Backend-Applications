@@ -47,8 +47,8 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 }
 
                 // await InitializeMqConsumerListenerForShipmentDocuments(_channel, stoppingToken);
-                await InitializeMqConsumerListenerForOrderEvents(_channel, stoppingToken);
-                await InitializeMqConsumerListenerForTrackingEvents(_channel, stoppingToken);
+                await InitializeMqConsumerListenerForOrderEvents(stoppingToken);
+                await InitializeMqConsumerListenerForTrackingEvents(stoppingToken);
 
                 await Task.Delay(Timeout.Infinite, stoppingToken);
             }
@@ -62,16 +62,16 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
             }
         }
 
-        private async Task InitializeMqConsumerListenerForShipmentDocuments(IChannel channel, CancellationToken stoppingToken)
+        private async Task InitializeMqConsumerListenerForShipmentDocuments(CancellationToken stoppingToken)
         {
             var mqConfigList = _configuration.GetSection("RabbitMqTopology:Bindings").Get<List<RabbitMQConfig>>();
             var trackingMqConfig = mqConfigList?.FirstOrDefault(config => config.Id == "shipment-document");
 
-            await channel.ExchangeDeclareAsync(trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-            await channel.QueueDeclareAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-            await channel.QueueBindAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", exchange: trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", routingKey: "tms.document.#", cancellationToken: stoppingToken);
+            await _channel!.ExchangeDeclareAsync(trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
+            await _channel!.QueueDeclareAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
+            await _channel!.QueueBindAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", exchange: trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", routingKey: "tms.document.#", cancellationToken: stoppingToken);
 
-            var consumer = new AsyncEventingBasicConsumer(channel);
+            var consumer = new AsyncEventingBasicConsumer(_channel!);
 
             consumer.ReceivedAsync += async (model, ea) =>
             {
@@ -93,30 +93,30 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     }
 
                     // Explicitly acknowledge processing completion back onto the broker pipeline
-                    await channel.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
+                    await _channel!.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {"shipment.tracking.exchange"}");
 
                     // Negative acknowledgement: Rolls back message onto the Docker queue safely
-                    await channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
+                    await _channel!.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
                 }
             };
 
-            await channel.BasicConsumeAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
+            await _channel!.BasicConsumeAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
         }
 
-        private async Task InitializeMqConsumerListenerForOrderEvents(IChannel channel, CancellationToken stoppingToken)
+        private async Task InitializeMqConsumerListenerForOrderEvents(CancellationToken stoppingToken)
         {
             var mqConfigList = _configuration.GetSection("RabbitMqTopology:Bindings").Get<List<RabbitMQConfig>>();
             var orderMqConfig = mqConfigList?.FirstOrDefault(config => config.Id == "order-shipment");
 
-            await channel.ExchangeDeclareAsync(orderMqConfig?.ExchangeName ?? "order.event.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-            await channel.QueueDeclareAsync(queue: orderMqConfig?.QueueName ?? "tms-order-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-            await channel.QueueBindAsync(queue: orderMqConfig?.QueueName ?? "tms-order-service", orderMqConfig?.ExchangeName ?? "order.event.exchange", orderMqConfig?.RoutingKeyPattern ?? "tms.order.#", cancellationToken: stoppingToken);
+            await _channel!.ExchangeDeclareAsync(orderMqConfig?.ExchangeName ?? "order.event.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
+            await _channel!.QueueDeclareAsync(queue: orderMqConfig?.QueueName ?? "tms-order-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
+            await _channel!.QueueBindAsync(queue: orderMqConfig?.QueueName ?? "tms-order-service", orderMqConfig?.ExchangeName ?? "order.event.exchange", orderMqConfig?.RoutingKeyPattern ?? "tms.order.#", cancellationToken: stoppingToken);
 
-            var consumer = new AsyncEventingBasicConsumer(channel);
+            var consumer = new AsyncEventingBasicConsumer(_channel!);
 
             consumer.ReceivedAsync += async (model, ea) =>
             {
@@ -138,27 +138,33 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     }
 
                     // Explicitly acknowledge processing completion back onto the broker pipeline
-                    await channel.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
+                    await _channel!.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {orderMqConfig?.ExchangeName ?? ""}");
 
                     // Negative acknowledgement: Rolls back message onto the Docker queue safely
-                    await channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
+                    await _channel!.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
                 }
             };
 
-            await channel.BasicConsumeAsync(queue: orderMqConfig?.QueueName ?? "tms-order-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
+            await _channel!.BasicConsumeAsync(queue: "tms-order-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
         }
 
-        private async Task InitializeMqConsumerListenerForTrackingEvents(IChannel channel, CancellationToken stoppingToken)
+        private async Task InitializeMqConsumerListenerForTrackingEvents(CancellationToken stoppingToken)
         {
-            await channel.ExchangeDeclareAsync("shipment.tracking.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-            await channel.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-            await channel.QueueBindAsync(queue: "tms-order-service", "shipment.tracking.exchange", "tms.tracking.#", cancellationToken: stoppingToken);
+            await _channel!.ExchangeDeclareAsync(exchange: "shipment.tracking.exchange", ExchangeType.Topic, durable: true, autoDelete: false, cancellationToken: stoppingToken);
+            await _channel!.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
+            await _channel!.QueueBindAsync(queue: "tms-order-service", exchange: "shipment.tracking.exchange", routingKey: "tms.tracking.updates", cancellationToken: stoppingToken);
 
-            var consumer = new AsyncEventingBasicConsumer(channel);
+            var consumer = new AsyncEventingBasicConsumer(_channel!);
+
+            _channel!.BasicReturnAsync += (sender, args) =>
+            {
+                Console.WriteLine($"[RabbitMQ RETURN] Unroutable message! ReplyCode={args.ReplyCode}, ReplyText={args.ReplyText}");
+                return Task.CompletedTask;
+            };
 
             consumer.ReceivedAsync += async (model, ea) =>
             {
@@ -169,8 +175,9 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 {
                     using var jsonDoc = JsonDocument.Parse(rawJsonMessage);
                     var root = jsonDoc.RootElement;
+                    Console.WriteLine($"Data from MQ {body}");
 
-                    if (root.TryGetProperty("eventType", out var eventTypeProp))
+                    if (root.TryGetProperty("EventType", out var eventTypeProp))
                     {
                         string eventType = eventTypeProp.GetString() ?? "UNKNOWN";
                         _logger.LogInformation($"[AMQP EX-ROUTE] [{"shipment.tracking.exchange"}] Received context identifier: {eventType}");
@@ -180,18 +187,18 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     }
 
                     // Explicitly acknowledge processing completion back onto the broker pipeline
-                    await channel.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
+                    await _channel!.BasicAckAsync(deliveryTag: ea.DeliveryTag, multiple: false, cancellationToken: stoppingToken);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, $"[AMQP PROCESSING FAIL] Failure handling payload inside exchange context: {"shipment.tracking.exchange"}");
 
                     // Negative acknowledgement: Rolls back message onto the Docker queue safely
-                    await channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
+                    await _channel!.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: true, cancellationToken: stoppingToken);
                 }
             };
 
-            await channel.BasicConsumeAsync(queue: "tms", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
+            await _channel!.BasicConsumeAsync(queue: "tms-order-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
         }
 
         private async Task RouteEventToSpecificHandlerAsync(string eventType, string rawJson)
