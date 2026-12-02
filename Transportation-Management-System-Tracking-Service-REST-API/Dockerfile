@@ -25,4 +25,4 @@ WORKDIR /app
 COPY --from=build-env /app/out .
 
 # Start the application
-ENTRYPOINT [ "dotnet", "Transport-Management-Systems-Portal-Tracking-Service-REST-API.dll" ]
+ENTRYPOINT [ "dotnet", "Transportation-Management-System-Tracking-Service-REST-API.dll" ]
