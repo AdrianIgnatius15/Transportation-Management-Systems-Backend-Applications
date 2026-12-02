@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using RabbitMQ.Client;
 using Transportation_Management_System_Tracking_Service_REST_API.Middlewares.Interfaces;
 using Transportation_Management_System_Tracking_Service_REST_API.Models.Config;
@@ -49,7 +50,7 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
 
             await channel.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false);
 
-            var messageToSend = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(trackingEvent));
+            var messageToSend = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(trackingEvent, serializerOptions));
             try
             {
                 await channel.BasicPublishAsync(
@@ -66,5 +67,11 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
                 Console.WriteLine($"Message failed to send to queue with the exchange due to {ex.Message}");
             }
         }
+
+        private static readonly JsonSerializerOptions serializerOptions = new()
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.PascalCase,
+            Converters = { new JsonStringEnumConverter() }
+        };
     }
 }
