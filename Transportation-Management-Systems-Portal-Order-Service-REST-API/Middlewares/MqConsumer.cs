@@ -68,8 +68,8 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
             var trackingMqConfig = mqConfigList?.FirstOrDefault(config => config.Id == "shipment-document");
 
             await _channel!.ExchangeDeclareAsync(trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-            await _channel!.QueueDeclareAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-            await _channel!.QueueBindAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", exchange: trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", routingKey: "tms.document.#", cancellationToken: stoppingToken);
+            await _channel!.QueueDeclareAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-events-queue", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
+            await _channel!.QueueBindAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-events-queue", exchange: trackingMqConfig?.ExchangeName ?? "shipment.documents.exchange", routingKey: "tms.document.#", cancellationToken: stoppingToken);
 
             var consumer = new AsyncEventingBasicConsumer(_channel!);
 
@@ -104,15 +104,15 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 }
             };
 
-            await _channel!.BasicConsumeAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
+            await _channel!.BasicConsumeAsync(queue: trackingMqConfig?.QueueName ?? "tms-document-events-queue", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
         }
 
         private async Task InitializeMqConsumerListenerForOrderEvents(CancellationToken stoppingToken)
         {
 
             await _channel!.ExchangeDeclareAsync(exchange: "order.event.exchange", ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-            await _channel!.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-            await _channel!.QueueBindAsync(queue: "tms-order-service", exchange: "order.event.exchange", routingKey: "tms.order.#", cancellationToken: stoppingToken);
+            await _channel!.QueueDeclareAsync(queue: "tms-order-events-queue", durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
+            await _channel!.QueueBindAsync(queue: "tms-order-events-queue", exchange: "order.event.exchange", routingKey: "tms.order.#", cancellationToken: stoppingToken);
 
             var consumer = new AsyncEventingBasicConsumer(_channel!);
 
@@ -147,7 +147,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 }
             };
 
-            await _channel!.BasicConsumeAsync(queue: "tms-order-service", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
+            await _channel!.BasicConsumeAsync(queue: "tms-order-events-queue", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
         }
 
         private async Task InitializeMqConsumerListenerForTrackingEvents(CancellationToken stoppingToken)
