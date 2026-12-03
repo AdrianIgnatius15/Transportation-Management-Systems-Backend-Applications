@@ -48,7 +48,9 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
             var connection = await _mQConnection.GetConnectionAsync();
             using var channel = await connection.CreateChannelAsync();
 
-            await channel.QueueDeclareAsync(queue: "tms-order-service", durable: true, exclusive: false, autoDelete: false);
+            await channel.ExchangeDeclareAsync(exchange: "shipment.tracking.exchange", type: ExchangeType.Topic, durable: true, autoDelete: false);
+            await channel.QueueDeclareAsync(queue: "tms-order-tracking-queue", durable: true, exclusive: false, autoDelete: false);
+            await channel.QueueBindAsync(queue: "tms-order-tracking-queue", exchange: "shipment.tracking.exchange", routingKey: "tms.tracking.#");
 
             var messageToSend = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(trackingEvent, serializerOptions));
             try
