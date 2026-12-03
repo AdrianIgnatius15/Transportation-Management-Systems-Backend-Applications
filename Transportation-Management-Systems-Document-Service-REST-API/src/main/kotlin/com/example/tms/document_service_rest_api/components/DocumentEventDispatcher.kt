@@ -23,7 +23,7 @@ class DocumentEventDispatcher(
     private val batchingRabbitTemplate: BatchingRabbitTemplate
 ) {
     companion object {
-        private val TAG = StorageService::class.java.name
+        private val TAG = DocumentEventDispatcher::class.java.name
         private val logger = KotlinLogging.logger {}
     }
 
@@ -50,7 +50,7 @@ class DocumentEventDispatcher(
     }
 
     fun dispatchDocumentMessageToRabbitMQ(actionSubTopic: String, dataforQueue: TMSDocumentEvent) {
-        val specificRouting = "tms.order.documents.$actionSubTopic"
+        val specificRoutingKeyFor = "tms.order.documents.$actionSubTopic"
 
         rabbitTemplate.convertAndSend(
             RabbitMQConfig.ORDER_EVENT_EXCHANGE_NAME,
