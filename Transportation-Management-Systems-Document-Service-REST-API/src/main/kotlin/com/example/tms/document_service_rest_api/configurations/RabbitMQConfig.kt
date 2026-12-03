@@ -18,8 +18,8 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
 @Configuration
 class RabbitMQConfig {
     companion object {
-        const val TMS_SHIPMENT_DOCUMENT_QUEUE_NAME: String = "tms-document-service"
-        const val TMS_ORDER_EVENT_QUEUE_NAME: String = "tms-order-service"
+        const val TMS_SHIPMENT_DOCUMENT_QUEUE_NAME: String = "tms-document-events-queue"
+        const val TMS_ORDER_EVENT_QUEUE_NAME: String = "tms-order-events-queue"
 
         const val SHIPMENT_DOCUMENT_EXCHANGE_NAME: String = "shipment.documents.exchange"
         const val SHIPMENT_DOCUMENT_ROUTING_KEY: String = "tms.document.#"
