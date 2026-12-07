@@ -15,25 +15,51 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Data.Reposi
             _dbContext = dbContext;
         }
 
-        public async Task<TrackingEvent> AddEventAsync(
+        public async Task<TrackingEvent?> UpsertEventAsync(
             Guid orderId,
             TrackingEventCreateDto trackingEvent
         )
         {
-            var trackingEventToBeSaved = new TrackingEvent
-            {
-                OrderId = orderId,
-                EventType = trackingEvent.EventType,
-                Description = trackingEvent.Description,
-                Latitude = trackingEvent.Latitude,
-                Longitude = trackingEvent.Longitude,
-                Timestamp = DateTime.UtcNow,
-            };
+            var orderWithTrackingEvent = await _dbContext.Orders.FirstOrDefaultAsync(order => order.Id.Equals(orderId));
 
-            var savedTrackingEvent = await _dbContext.TrackingEvents.AddAsync(
-                trackingEventToBeSaved
-            );
-            return savedTrackingEvent.Entity;
+            if (orderWithTrackingEvent != null)
+            {
+                var trackingEventByOrderId = await _dbContext.TrackingEvents.FirstOrDefaultAsync(order => orderId.Equals(orderId));
+                if (trackingEventByOrderId != null)
+                {
+                    trackingEventByOrderId.EventType = trackingEvent.EventType;
+                    trackingEventByOrderId.Description = trackingEvent.Description;
+                    trackingEventByOrderId.Latitude = trackingEvent.Latitude;
+                    trackingEventByOrderId.Longitude = trackingEvent.Longitude;
+
+                    _dbContext.TrackingEvents.Update(trackingEventByOrderId);
+
+                    return trackingEventByOrderId;
+                }
+                else
+                {
+                    Console.WriteLine($"Tracking event with the order id of {orderId} does not exists");
+                    Console.WriteLine($"Creating Tracking event with the order id of {orderId}...");
+
+                    var newTrackingEvent = new TrackingEvent
+                    {
+                        OrderId = orderId,
+                        Description = trackingEvent.Description,
+                        Latitude = trackingEvent.Latitude,
+                        Longitude = trackingEvent.Longitude,
+                        EventType = trackingEvent.EventType,
+                        Timestamp = DateTime.Now.ToUniversalTime()
+                    };
+
+                    await _dbContext.TrackingEvents.AddAsync(newTrackingEvent);
+                    return newTrackingEvent;
+                }
+            }
+            else
+            {
+                Console.WriteLine($"Order shipment id of {orderId} does not exists");
+                return null;
+            }
         }
 
         public async Task<TrackingEvent?> GetLatestPositionAsync(Guid orderId) =>
@@ -64,20 +90,6 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Data.Reposi
         public async Task<bool> SaveChangesAsync()
         {
             return (await _dbContext.SaveChangesAsync()) > 0;
-        }
-
-        public void UpdateExistingOrderShipmentEvent(Guid id, TrackingEventUpdateDto trackingEventUpdate)
-        {
-            var trackingEvent = new TrackingEvent
-            {
-                OrderId = id,
-                EventType = trackingEventUpdate.EventType,
-                Description = trackingEventUpdate.Description,
-                Latitude = trackingEventUpdate.Latitude,
-                Longitude = trackingEventUpdate.Longitude,
-                Timestamp = DateTime.UtcNow,
-            };
-            _dbContext.TrackingEvents.Update(trackingEvent);
         }
     }
 }

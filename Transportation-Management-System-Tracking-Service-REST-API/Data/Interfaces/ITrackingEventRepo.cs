@@ -5,15 +5,13 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Data.Interf
 {
     public interface ITrackingEventRepo
     {
-        Task<TrackingEvent> AddEventAsync(Guid orderId, TrackingEventCreateDto trackingEvent);
+        Task<TrackingEvent?> UpsertEventAsync(Guid orderId, TrackingEventCreateDto trackingEvent);
 
         Task<IEnumerable<TrackingEvent>> GetTrackingEventHistoryAsync(Guid orderId);
 
         Task<IEnumerable<TrackingEvent>> GetMilestoneHistoryEventAsync(Guid orderId);
 
         Task<TrackingEvent?> GetLatestPositionAsync(Guid orderId);
-
-        void UpdateExistingOrderShipmentEvent(Guid id, TrackingEventUpdateDto trackingEventUpdate);
 
         Task<bool> SaveChangesAsync();
     }
