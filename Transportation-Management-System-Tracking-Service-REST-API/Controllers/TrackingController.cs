@@ -34,7 +34,7 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Controllers
             [FromBody] TrackingEventCreateDto createDto
         )
         {
-            var trackingEvent = await _repo.AddEventAsync(orderId, createDto);
+            var trackingEvent = await _repo.UpsertEventAsync(orderId, createDto);
             bool savedStatus = await _repo.SaveChangesAsync();
 
             if (savedStatus)
