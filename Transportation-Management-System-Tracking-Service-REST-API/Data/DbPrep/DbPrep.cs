@@ -80,7 +80,7 @@ namespace Transportation_Management_System_Tracking_Service_REST_API
             {
                 OrderNumber = "ORD-2024-001",
                 ClientId = client.Id,
-                OriginAdressId = addresses[0].Id, // Bucknell Rd
+                OriginAddressId = addresses[0].Id, // Bucknell Rd
                 DestinationAddressId = addresses[1].Id, // Christ Cathedral
                 Status = OrderStatus.InTransit,
                 Priority = "High",
