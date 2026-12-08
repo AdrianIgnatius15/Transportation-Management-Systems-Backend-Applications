@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using Transportation_Management_Systems_Portal_Order_Service_REST_API.DTOs.Events;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Middlewares.Interfaces;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Config;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Messages;
@@ -215,6 +216,11 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     if (createData != null) await HandleDocumentCreationAsync(createData);
                     break;
 
+                case "PositionUpdate":
+                    var positionUpdate = JsonSerializer.Deserialize<TrackingEventPublishedEvent>(rawJson, options);
+                    if (positionUpdate != null) await HandleTrackingEventsAsync(positionUpdate);
+                    break;
+
                 default:
                     _logger.LogWarning($"[AMQP ROUTER BYPASS] No message execution path mapped for type token: {eventType}");
                     break;
@@ -231,6 +237,13 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
         private Task HandleDocumentCreationAsync(DocumentCreatedEvent @event)
         {
             _logger.LogInformation($"[CREATION DETECTED] Processing task updates for file name: {@event.FileName}");
+            return Task.CompletedTask;
+        }
+
+        private Task HandleTrackingEventsAsync(TrackingEventPublishedEvent @event)
+        {
+            _logger.LogInformation($"[TRACKING EVENT DETECTED] Processing task updates for file name: {@event.EventType}");
+            _logger.LogInformation($"[TRACKING EVENT DETECTED] Tracking Event: {@event.ToString()}");
             return Task.CompletedTask;
         }
 
