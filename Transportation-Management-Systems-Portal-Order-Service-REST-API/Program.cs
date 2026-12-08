@@ -55,6 +55,7 @@ builder.Services.AddTransient<IClaimsTransformation, KeycloakRoleTransformer>();
 builder.Services.AddScoped<IOrderRepo, OrderRepo>();
 builder.Services.AddScoped<IAddressRepo, AddressRepo>();
 builder.Services.AddScoped<IClientRepo, ClientRepo>();
+builder.Services.AddScoped<ITrackingEventRepo, TrackingEventRepo>();
 builder.Services.AddScoped<IMQProducer, MqProducer>();
 // builder.Services.AddScoped<IDocumentStorageService, DocumentStorageService>();
 
