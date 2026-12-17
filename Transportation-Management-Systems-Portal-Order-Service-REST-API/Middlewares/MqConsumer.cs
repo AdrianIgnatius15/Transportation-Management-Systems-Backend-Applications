@@ -1,8 +1,10 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.DependencyInjection;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using Transportation_Management_Systems_Portal_Order_Service_REST_API.Data.Interfaces;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.DTOs.Events;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Middlewares.Interfaces;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Config;
@@ -14,6 +16,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
     {
         private readonly IConfiguration _configuration;
         private readonly IRabbitMQConnection _rabbitMQConnection;
+        private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ILogger<MqConsumer> _logger;
         private readonly List<string> _activeConsumerTags = new List<string>();
         private IChannel? _channel;
@@ -21,12 +24,14 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
         public MqConsumer(
             IConfiguration configuration,
             ILogger<MqConsumer> logger,
-            IRabbitMQConnection rabbitMQConnection
+            IRabbitMQConnection rabbitMQConnection,
+            IServiceScopeFactory serviceScopeFactory
         )
         {
             _configuration = configuration;
             _logger = logger;
             _rabbitMQConnection = rabbitMQConnection;
+            _serviceScopeFactory = serviceScopeFactory;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -250,7 +255,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
             return Task.CompletedTask;
         }
 
-        private Task HandlePositionUpdatedAsync(PositionUpdatedEvent @event)
+        private async Task HandlePositionUpdatedAsync(PositionUpdatedEvent @event)
         {
             _logger.LogInformation(
                 "[POSITION UPDATE DETECTED] Order {OrderId} position: ({Latitude}, {Longitude})",
@@ -258,7 +263,9 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                 @event.Latitude,
                 @event.Longitude
             );
-            return Task.CompletedTask;
+            await using var scope = _serviceScopeFactory.CreateAsyncScope();
+            var trackingEventRepo = scope.ServiceProvider.GetRequiredService<ITrackingEventRepo>();
+            await trackingEventRepo.UpdateTrackingEvent(@event.OrderId, @event);
         }
 
         private Task HandleTrackingEventsAsync(TrackingEventPublishedEvent @event)
