@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.DTOs.Events;
@@ -84,9 +85,9 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     using var jsonDoc = JsonDocument.Parse(rawJsonMessage);
                     var root = jsonDoc.RootElement;
 
-                    if (root.TryGetProperty("eventType", out var eventTypeProp))
+                    var eventType = ReadEventType(root);
+                    if (eventType != null)
                     {
-                        string eventType = eventTypeProp.GetString() ?? "UNKNOWN";
                         _logger.LogInformation($"[AMQP EX-ROUTE] [{"shipment.tracking.exchange"}] Received context identifier: {eventType}");
 
                         // Forward deserialization targeting into our shared polymorphic handler switcher matrix
@@ -127,9 +128,9 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     using var jsonDoc = JsonDocument.Parse(rawJsonMessage);
                     var root = jsonDoc.RootElement;
 
-                    if (root.TryGetProperty("eventType", out var eventTypeProp))
+                    var eventType = ReadEventType(root);
+                    if (eventType != null)
                     {
-                        string eventType = eventTypeProp.GetString() ?? "UNKNOWN";
                         _logger.LogInformation($"[AMQP EX-ROUTE] [{"order.event.exchange"}] Received context identifier: {eventType}");
 
                         // Forward deserialization targeting into our shared polymorphic handler switcher matrix
@@ -176,9 +177,9 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     var root = jsonDoc.RootElement;
                     Console.WriteLine($"Data from MQ {body}");
 
-                    if (root.TryGetProperty("EventType", out var eventTypeProp))
+                    var eventType = ReadEventType(root);
+                    if (eventType != null)
                     {
-                        string eventType = eventTypeProp.GetString() ?? "UNKNOWN";
                         _logger.LogInformation($"[AMQP EX-ROUTE] [{"shipment.tracking.exchange"}] Received context identifier: {eventType}");
 
                         // Forward deserialization targeting into our shared polymorphic handler switcher matrix
@@ -202,7 +203,10 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
 
         private async Task RouteEventToSpecificHandlerAsync(string eventType, string rawJson)
         {
-            var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+            var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+            {
+                Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+            };
 
             switch (eventType)
             {
@@ -216,9 +220,15 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
                     if (createData != null) await HandleDocumentCreationAsync(createData);
                     break;
 
-                case "PositionUpdate":
-                    var positionUpdate = JsonSerializer.Deserialize<TrackingEventPublishedEvent>(rawJson, options);
-                    if (positionUpdate != null) await HandleTrackingEventsAsync(positionUpdate);
+                case "POSITION_UPDATED":
+                    // case "PositionUpdate":
+                    var positionUpdate = JsonSerializer.Deserialize<PositionUpdatedEvent>(rawJson, options);
+                    if (positionUpdate != null) await HandlePositionUpdatedAsync(positionUpdate);
+                    break;
+
+                case "TRACKING_EVENT_PUBLISHED":
+                    var trackingUpdate = JsonSerializer.Deserialize<TrackingEventPublishedEvent>(rawJson, options);
+                    if (trackingUpdate != null) await HandleTrackingEventsAsync(trackingUpdate);
                     break;
 
                 default:
@@ -240,11 +250,38 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
             return Task.CompletedTask;
         }
 
+        private Task HandlePositionUpdatedAsync(PositionUpdatedEvent @event)
+        {
+            _logger.LogInformation(
+                "[POSITION UPDATE DETECTED] Order {OrderId} position: ({Latitude}, {Longitude})",
+                @event.OrderId,
+                @event.Latitude,
+                @event.Longitude
+            );
+            return Task.CompletedTask;
+        }
+
         private Task HandleTrackingEventsAsync(TrackingEventPublishedEvent @event)
         {
-            _logger.LogInformation($"[TRACKING EVENT DETECTED] Processing task updates for file name: {@event.EventType}");
-            _logger.LogInformation($"[TRACKING EVENT DETECTED] Tracking Event: {@event.ToString()}");
+            _logger.LogInformation(
+                "[TRACKING EVENT DETECTED] Order {OrderId} status: {TrackingStatus}",
+                @event.OrderId,
+                @event.TrackingStatus
+            );
             return Task.CompletedTask;
+        }
+
+        private static string? ReadEventType(JsonElement root)
+        {
+            if (
+                root.TryGetProperty("eventType", out var eventType)
+                || root.TryGetProperty("EventType", out eventType)
+            )
+            {
+                return eventType.ValueKind == JsonValueKind.String ? eventType.GetString() : null;
+            }
+
+            return null;
         }
 
         public override async Task StopAsync(CancellationToken cancellationToken)

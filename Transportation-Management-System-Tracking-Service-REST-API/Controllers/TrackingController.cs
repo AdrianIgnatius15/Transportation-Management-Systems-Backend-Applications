@@ -35,6 +35,11 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Controllers
         )
         {
             var trackingEvent = await _repo.UpsertEventAsync(orderId, createDto);
+            if (trackingEvent is null)
+            {
+                return NotFound($"Order {orderId} does not exist.");
+            }
+
             bool savedStatus = await _repo.SaveChangesAsync();
 
             if (savedStatus)
@@ -43,21 +48,29 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Controllers
                     .Clients.Group($"order-{orderId}")
                     .SendAsync("TrackingUpdated", trackingEvent);
 
-                if (createDto.EventType != TrackingEventType.PositionUpdate)
-                {
-                    await _mqProducer.SendMessage(
-                        new TrackingEventPublishedEvent(
-                            orderId,
-                            createDto.EventType,
-                            createDto.Description,
-                            createDto.Latitude,
-                            createDto.Longitude,
-                            trackingEvent.Timestamp
-                        )
-                    );
+                TMSTrackingEvent publishedEvent = createDto.EventType == TrackingEventType.PositionUpdate
+                    ? new PositionUpdatedEvent(
+                        orderId,
+                        createDto.Description,
+                        createDto.Latitude,
+                        createDto.Longitude
+                    )
+                    {
+                        Timestamp = trackingEvent.Timestamp
+                    }
+                    : new TrackingEventPublishedEvent(
+                        orderId,
+                        createDto.EventType,
+                        createDto.Description,
+                        createDto.Latitude,
+                        createDto.Longitude
+                    )
+                    {
+                        Timestamp = trackingEvent.Timestamp
+                    };
 
-                    return Ok(trackingEvent);
-                }
+                await _mqProducer.SendTrackingEventAsync(publishedEvent);
+                return Ok(trackingEvent);
             }
 
             return NoContent();

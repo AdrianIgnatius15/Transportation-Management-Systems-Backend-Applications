@@ -22,7 +22,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Data.R
             {
                 _logger.LogInformation("Found the tracking event associated to the order ID");
                 trackingEvent.Description = eventPublished.Description;
-                trackingEvent.EventType = eventPublished.EventType;
+                trackingEvent.EventType = eventPublished.TrackingStatus;
                 trackingEvent.Latitude = eventPublished.Latitude;
                 trackingEvent.Longitude = eventPublished.Longitude;
                 trackingEvent.OrderId = eventPublished.OrderId;

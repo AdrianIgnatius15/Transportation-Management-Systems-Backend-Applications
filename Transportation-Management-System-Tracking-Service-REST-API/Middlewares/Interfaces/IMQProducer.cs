@@ -4,8 +4,6 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
 {
     public interface IMQProducer
     {
-        Task SendMessage<T>(T message);
-
-        Task SendTrackingOrderShipmentUpdates<TrackingEventPublishedEvent>(TrackingEventPublishedEvent trackingEvent);
+        Task SendTrackingEventAsync(TMSTrackingEvent trackingEvent);
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Transportation_Management_System_Tracking_Service_REST_API.DTOs;
 using Transportation_Management_System_Tracking_Service_REST_API.DTOs.Events;
 using Transportation_Management_System_Tracking_Service_REST_API.Middlewares.Interfaces;
+using Transportation_Management_System_Tracking_Service_REST_API.Models.Enums;
 
 namespace Transportation_Management_System_Tracking_Service_REST_API.SignalRControllers
 {
@@ -31,15 +32,21 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.SignalRCont
             var driverUserId = Context.UserIdentifier ?? Context.ConnectionId;
             Console.WriteLine($"Driver ID: {driverUserId}");
             // await Clients.Group(GroupName(orderId)).SendAsync("ReceiveOrderShipmentLocation", trackingEventCreateDto);
-            var trackingEvent = new TrackingEventPublishedEvent(
-                Guid.Parse(orderId),
-                trackingEventCreateDto.EventType,
-                trackingEventCreateDto.Description,
-                trackingEventCreateDto.Latitude,
-                trackingEventCreateDto.Longitude,
-                new DateTime()
-            );
-            await _mqProducer.SendTrackingOrderShipmentUpdates<TrackingEventPublishedEvent>(trackingEvent);
+            TMSTrackingEvent trackingEvent = trackingEventCreateDto.EventType == TrackingEventType.PositionUpdate
+                ? new PositionUpdatedEvent(
+                    Guid.Parse(orderId),
+                    trackingEventCreateDto.Description,
+                    trackingEventCreateDto.Latitude,
+                    trackingEventCreateDto.Longitude
+                )
+                : new TrackingEventPublishedEvent(
+                    Guid.Parse(orderId),
+                    trackingEventCreateDto.EventType,
+                    trackingEventCreateDto.Description,
+                    trackingEventCreateDto.Latitude,
+                    trackingEventCreateDto.Longitude
+                );
+            await _mqProducer.SendTrackingEventAsync(trackingEvent);
         }
     }
 }

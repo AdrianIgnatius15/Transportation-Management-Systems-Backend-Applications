@@ -2,20 +2,11 @@ using Transportation_Management_System_Tracking_Service_REST_API.Models.Enums;
 
 namespace Transportation_Management_System_Tracking_Service_REST_API.DTOs.Events
 {
-    public record TrackingEventPublishedEvent(
+    public sealed record TrackingEventPublishedEvent(
         Guid OrderId,
-        TrackingEventType EventType,
+        TrackingEventType TrackingStatus,
         string? Description,
         double? Latitude,
-        double? Longitude,
-        DateTime Timestamp
-    )
-    {
-        public Guid OrderId { get; set; } = OrderId;
-        public TrackingEventType EventType { get; set; } = EventType;
-        public string? Description { get; set; } = Description;
-        public double? Latitude { get; set; } = Latitude;
-        public double? Longitude { get; set; } = Longitude;
-        public DateTime Timestamp { get; set; } = Timestamp;
-    };
+        double? Longitude
+    ) : TMSTrackingEvent("TRACKING_EVENT_PUBLISHED");
 }
