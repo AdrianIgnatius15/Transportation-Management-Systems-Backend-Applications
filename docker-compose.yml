@@ -19,6 +19,10 @@ services:
       # ConnectionStrings__TMS-Database: "Host=timescaledb;Port=5432;Database=tms;Username=tms;Password=dev@4322"
       SeaweedFS__ServiceURL: http://seaweedfs:8333
       RabbitMQ__HostName: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
 
   tracking-service-rest-api:
     image: adrianjoseph15/transportation-management-system-tracking-service-rest-api-application:latest
@@ -31,6 +35,10 @@ services:
       # ConnectionStrings__TMS-Database: "Host=timescaledb;Port=5432;Database=tms;Username=tms;Password=dev@4322"
       SeaweedFS__ServiceURL: http://seaweedfs:8333
       RabbitMQ__HostName: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
 
   document-service-rest-api:
     image: adrianjoseph15/transportation-management-system-document-service-rest-api-application:latest
@@ -169,6 +177,13 @@ services:
     environment:
       - RABBITMQ_DEFAULT_USER=tms
       - RABBITMQ_DEFAULT_PASS=tms123
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
     volumes:
       - ./rabbitmq/queue/data:/var/lib/rabbitmq
       - ./rabbitmq/queue/log/:/var/log/rabbitmq
