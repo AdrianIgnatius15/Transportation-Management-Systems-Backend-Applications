@@ -26,6 +26,17 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
                 durable: true,
                 autoDelete: false
             );
+            await channel.QueueDeclareAsync(
+                queue: "tms-order-tracking-queue",
+                durable: true,
+                exclusive: false,
+                autoDelete: false
+            );
+            await channel.QueueBindAsync(
+                queue: "tms-order-tracking-queue",
+                exchange: "shipment.tracking.exchange",
+                routingKey: "tms.tracking.#"
+            );
 
             var routingKey = trackingEvent switch
             {
