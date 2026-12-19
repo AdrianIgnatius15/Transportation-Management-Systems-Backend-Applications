@@ -15,7 +15,10 @@ namespace Transportation_Management_System_Tracking_Service_REST_API.Middlewares
             {
                 HostName = configuration["RabbitMQ:HostName"] ?? "tms-mq",
                 UserName = configuration["RabbitMQ:Username"] ?? "tms",
-                Password = configuration["RabbitMQ:Password"] ?? "tms123"
+                Password = configuration["RabbitMQ:Password"] ?? "tms123",
+                AutomaticRecoveryEnabled = true,
+                TopologyRecoveryEnabled = true,
+                NetworkRecoveryInterval = TimeSpan.FromSeconds(10)
             };
         }
 
