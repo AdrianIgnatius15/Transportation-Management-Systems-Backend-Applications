@@ -38,35 +38,54 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
         {
             _logger.LogInformation("[AMQP] Booting up MQ Consumer Engine");
 
-            try
+            while (!stoppingToken.IsCancellationRequested)
             {
-                var connection = await _rabbitMQConnection.GetConnectionAsync();
-
-                _channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
-
-                var bindingsSection = _configuration.GetSection("RabbitMqTopology:Bindings");
-                var bindingsArrayTopology = bindingsSection.GetChildren().ToList();
-
-                if (!bindingsArrayTopology.Any())
+                try
                 {
-                    _logger.LogWarning("[AMQP] No message queue topology environment variables to resolve");
-                    return;
+                    var connection = await _rabbitMQConnection.GetConnectionAsync();
+
+                    _channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
+
+                    await InitializeMqConsumerListenerForOrderEvents(stoppingToken);
+                    await InitializeMqConsumerListenerForTrackingEvents(stoppingToken);
+
+                    _logger.LogInformation("[AMQP] Message consumers are listening.");
+                    await Task.Delay(Timeout.Infinite, stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(
+                        ex,
+                        "[AMQP] Consumer startup failed. Retrying connection and queue setup in 5 seconds."
+                    );
+                }
+                finally
+                {
+                    if (_channel != null)
+                    {
+                        await _channel.DisposeAsync();
+                        _channel = null;
+                    }
                 }
 
-                // await InitializeMqConsumerListenerForShipmentDocuments(_channel, stoppingToken);
-                await InitializeMqConsumerListenerForOrderEvents(stoppingToken);
-                await InitializeMqConsumerListenerForTrackingEvents(stoppingToken);
+                if (!stoppingToken.IsCancellationRequested)
+                {
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                }
+            }
 
-                await Task.Delay(Timeout.Infinite, stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                _logger.LogWarning("[AMQP] Background message thread processing loop cancelled via system token command.");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogCritical(ex, "[AMQP FATAL] Crash event intercepted on the global background service channel engine.");
-            }
+            _logger.LogInformation("[AMQP] Consumer background service stopped.");
         }
 
         private async Task InitializeMqConsumerListenerForShipmentDocuments(CancellationToken stoppingToken)
