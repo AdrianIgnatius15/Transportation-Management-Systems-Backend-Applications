@@ -134,6 +134,7 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Contro
                                 Address,
                                 AddressReadDto
                             >(o.DestinationAddress);
+                        orderReadDto.Status = o.Status;
                         return orderReadDto;
                     })
                     .ToList();
