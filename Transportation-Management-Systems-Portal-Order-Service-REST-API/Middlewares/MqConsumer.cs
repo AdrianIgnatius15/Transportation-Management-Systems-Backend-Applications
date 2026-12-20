@@ -8,7 +8,9 @@ using Transportation_Management_Systems_Portal_Order_Service_REST_API.Data.Inter
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.DTOs.Events;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Middlewares.Interfaces;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Config;
+using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Enums;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Messages;
+using Transportation_Management_Systems_Portal_Order_Service_REST_API.Utilities;
 
 namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middlewares
 {
@@ -287,14 +289,17 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Middle
             await trackingEventRepo.UpdateTrackingEvent(@event.OrderId, @event);
         }
 
-        private Task HandleTrackingEventsAsync(TrackingEventPublishedEvent @event)
+        private async Task HandleTrackingEventsAsync(TrackingEventPublishedEvent @event)
         {
             _logger.LogInformation(
                 "[TRACKING EVENT DETECTED] Order {OrderId} status: {TrackingStatus}",
                 @event.OrderId,
                 @event.TrackingStatus
             );
-            return Task.CompletedTask;
+
+            await using var scope = _serviceScopeFactory.CreateAsyncScope();
+            var orderRepo = scope.ServiceProvider.GetRequiredService<IOrderRepo>();
+            await orderRepo.UpdateOrderStatusById(@event.OrderId, EnumExtension.ParseFromDescription<OrderStatus>(@event.TrackingStatus.ToString()));
         }
 
         private static string? ReadEventType(JsonElement root)
