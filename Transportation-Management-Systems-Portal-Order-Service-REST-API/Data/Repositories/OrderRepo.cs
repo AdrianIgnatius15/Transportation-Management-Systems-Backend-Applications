@@ -2,16 +2,19 @@ using Microsoft.EntityFrameworkCore;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Data.Interfaces;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.DTOs.Pagination;
 using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models;
+using Transportation_Management_Systems_Portal_Order_Service_REST_API.Models.Enums;
 
 namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Data.Repositories
 {
     public class OrderRepo : IOrderRepo
     {
         private readonly TMSDbContext _dbContext;
+        private readonly ILogger<OrderRepo> _logger;
 
-        public OrderRepo(TMSDbContext dbContext)
+        public OrderRepo(TMSDbContext dbContext, ILogger<OrderRepo> logger)
         {
             _dbContext = dbContext;
+            _logger = logger;
         }
 
         public async Task CreateOrder(Order order)
@@ -83,6 +86,22 @@ namespace Transportation_Management_Systems_Portal_Order_Service_REST_API.Data.R
                 .ToListAsync();
 
             return new PaginatedResult<Order>(orders, orders.Count, paginationParameters.PageNumber, paginationParameters.PageSize);
+        }
+
+        public async Task UpdateOrderStatusById(Guid id, OrderStatus orderStatus)
+        {
+            var order = await _dbContext.Orders
+                .FirstOrDefaultAsync(order => order.Id.Equals(id));
+
+            if (order is not null)
+            {
+                order.Status = orderStatus;
+                await _dbContext.SaveChangesAsync();
+            }
+            else
+            {
+                _logger.LogInformation("The searched order shipment does not exists");
+            }
         }
     }
 }
