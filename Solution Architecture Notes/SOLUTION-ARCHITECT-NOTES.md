@@ -210,3 +210,51 @@ To test it, here's the following code you need to test it using Postman:
     ```
 
 Run the first call and then the second call again. Ensure the port number is what you will be running, feel free to change it.
+
+The integration had proven to be very useful, particularly when updating an order shipment's location and it's status. Since `TrackingEvent.cs` itself in Postgres database is a "hypertable" meaning this table is partitioned behind the scenes into smaller time-based chunks which speeds up inserts and enabling partition skipping during queries.
+
+## Data Architecture
+
+This section explains the tables that are created and consitutes the **base of the transportation management system**. What is missing is the tables that contains the mode of transportation like trucks, vans, containers and etc. This will contain full details of the mode of transportation size, volumetric size and it's drivers. The below is the data architecture diagram:
+
+<img src="../.github/images/TMS Architecture-Data Architecture.jpg" alt="Data Architecture diagram" width="auto" />
+
+### 1. Client (Shipper/Receiver)
+
+This table contains the details of the client which are represented as the shipper and receiver. The shipper can be a business customer and likewise the receiver.
+
+### 2. Order (Shipment)
+
+This table contains the details of an order which translates as a shipment. It creates along with the shipment goods type (not implemented), with the order number and the order status which is currently an enum value. The order status defaults to "CREATED" and it would be updated based on events of the order shipment which are delegated to event-based mechanism [See 'Event-Driven Architecture & Development](#event-driven-architecture--development).
+
+### 3. Shipment
+
+This table contains the order GUID as it's foreign key, indicating the order will be treated as shipment. And this table would be then used to associated with "pieces" which are the containing elements in a shipment.
+
+### 4. Pieces
+
+This table contains the details of the elements which are intended to be delivered in a shipment. It contains the volumetic measurements which later in the future can be used for analytics using Supervised Learning which is technique used in machine learning.
+
+### 5. Document
+
+This table **only** contains document metadata for a shipment. The actual document is stored in the platform created called "SeaweedFS". And hence it contains the type of the document and the storage URL which is the path of where the document is stored in "SeaweedFS".
+
+### 6. Tracking Event (Hypertable)
+
+This table is the hypertable, meaning the `timescaledb` will partition this table behind the scenes for efficient real-time inserts of the shipment status while it's on the go being delivered. Meanwhile it will skip the partition when it's been queried especially with `SELECT` statements. This table will contain the event type dedicated by an enum model and the shipments longitude and latitute.
+
+### 7. Address
+
+This table contains the address which constitutes the origin address and the destination of the shipment. As usual it contains the street name, postcode, city, state, country and it's latitude and longitude to be used in the map to generate the map routing.
+
+### 8. Enums
+
+The tables below are the enums of the order status and document type:
+
+#### a) OrderStatus
+
+This enum table contains the statues of the order, if it's created, ready for pickup, being delivered, failed or cancelled.
+
+#### b) DocumentType
+
+This enum table contains the document type whether is a POD or invoice or label or others.
