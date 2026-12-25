@@ -17,7 +17,7 @@ The platform is designed around a modular microservice-oriented architecture whe
 
 ## Solution Architecture
 
-The repository combines a set of backend services and infrastructure components that work together to support the Transportation Management System. Refer to the [Solution Architecture Notes](./SOLUTION-ARCHITECT-NOTES.md).
+The repository combines a set of backend services and infrastructure components that work together to support the Transportation Management System. Refer to the [Solution Architecture Notes](./Solution%20Architecture%20Notes/SOLUTION-ARCHITECT-NOTES.md).
 
 ### Core services
 
