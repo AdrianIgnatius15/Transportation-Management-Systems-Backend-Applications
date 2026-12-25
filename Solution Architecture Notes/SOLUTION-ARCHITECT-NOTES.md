@@ -233,7 +233,7 @@ This table contains the order GUID as it's foreign key, indicating the order wil
 
 ### 4. Pieces
 
-This table contains the details of the elements which are intended to be delivered in a shipment. It contains the volumetic measurements which later in the future can be used for analytics using Supervised Learning which is technique used in machine learning.
+This table contains the details of the elements which are intended to be delivered in a shipment. It contains the volumetic measurements which later in the future can be used for analytics using Supervised Learning which is a technique used in machine learning.
 
 ### 5. Document
 
