@@ -213,6 +213,10 @@ Run the first call and then the second call again. Ensure the port number is wha
 
 The integration had proven to be very useful, particularly when updating an order shipment's location and it's status. Since `TrackingEvent.cs` itself in Postgres database is a "hypertable" meaning this table is partitioned behind the scenes into smaller time-based chunks which speeds up inserts and enabling partition skipping during queries.
 
+<img src="../.github/images/TMS Architecture-Document & Order Service Event-Driven Architecture.jpg" alt="TMS Architecture-Document & Order Service Event-Driven Architecture diagram" width="auto" />
+<img src="../.github/images/TMS Architecture-Order & Document Service Event-Driven Architecture.jpg" alt="TMS Architecture-Order & Document Service Event-Driven Architecture diagram" width="auto" />
+<img src="../.github/images/TMS Architecture-Tracking and Order Event-Driven Architecture.jpg" alt="TMS Architecture-Tracking and Order Event-Driven Architecture diagram" width="auto" />
+
 ## Data Architecture
 
 This section explains the tables that are created and consitutes the **base of the transportation management system**. What is missing is the tables that contains the mode of transportation like trucks, vans, containers and etc. This will contain full details of the mode of transportation size, volumetric size and it's drivers. The below is the data architecture diagram:
