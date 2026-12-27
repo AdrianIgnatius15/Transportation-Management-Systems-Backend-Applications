@@ -19,6 +19,11 @@ jobs:
           ref: main
           path: target-repo
 
+      - name: Check directory listings
+        run: |
+          target-repo ls-la
+          current-repo ls-la
+
       - name: Sync files
         run: |
           # Copy SOLUTION-ARCHITECT-NOTES.md to the solution-architecture notes from the target repo
