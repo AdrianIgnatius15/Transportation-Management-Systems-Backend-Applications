@@ -1,0 +1,44 @@
+name: Sync Code From TMS Solution Architecture Repository
+
+on:
+  workflow_dispatch:
+
+jobs:
+  push-request:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          path: current-repo
+
+      - name: Checkout to the solution architecture repository
+        uses: actions/checkout@v4
+        with:
+          repository: AdrianIgnatius15/Transport-Management-Systems-Solution-Architecture
+          ref: main
+          path: target-repo
+
+      - name: Sync files
+        run: |
+          # Copy SOLUTION-ARCHITECT-NOTES.md to the solution-architecture notes from the target repo
+          cp current-repo/Solution-Architecture-Notes/SOLUTION-ARCHITECT-NOTES.md target-repo/notes/SOLUTION-ARCHITECT-NOTES.md
+
+          # Copy Architecture-Decision-Records to the target repo
+          cp current-repo/Solution-Architecture-Notes/Architecture-Decision-Records target-repo/Architecture-Decision-Records
+
+          # Copy Solution Architecture images to the target repo
+          cp current-repo/.github/images target-repo/.github/images
+
+      - name: Commit and push changes
+        working-directory: target-repo
+        run: |
+          git config user.name "adrian-joseph-github-actions[bot]"
+          git config user.email "adrianignatius15@hotmail.com"
+          git add .
+          if git diff --staged --quiet; then
+              echo "No changes to commit"
+          else
+              git commit -m "Sync changes of solution architecture documents & images"
+              git push
+          fi
