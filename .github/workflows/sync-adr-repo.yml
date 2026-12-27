@@ -22,7 +22,7 @@ jobs:
       - name: Sync files
         run: |
           # Copy SOLUTION-ARCHITECT-NOTES.md to the solution-architecture notes from the target repo
-          cp current-repo/Solution-Architecture-Notes/SOLUTION-ARCHITECT-NOTES.md target-repo/notes/SOLUTION-ARCHITECT-NOTES.md
+          cp current-repo/Solution-Architecture-Notes/SOLUTION-ARCHITECT-NOTES.md target-repo/Notes/SOLUTION-ARCHITECT-NOTES.md
 
           # Copy Architecture-Decision-Records to the target repo
           cp current-repo/Solution-Architecture-Notes/Architecture-Decision-Records target-repo/Architecture-Decision-Records
