@@ -30,7 +30,7 @@ jobs:
       - name: Commit and push changes
         working-directory: target-repo
         run: |
-          git config user.name "adrian-joseph-github-actions[bot]"
+          git config user.name "Adrian Joseph"
           git config user.email "adrianignatius15@hotmail.com"
           git add .
           if git diff --staged --quiet; then
