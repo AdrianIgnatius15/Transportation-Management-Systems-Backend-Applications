@@ -17,6 +17,7 @@ jobs:
         with:
           repository: AdrianIgnatius15/Transport-Management-Systems-Solution-Architecture
           ref: main
+          token: ${{ secrets.TRANSPORTATION_MANAGEMENT_SYSTEMS_TOKEN }}
           path: target-repo
 
       - name: Sync files
