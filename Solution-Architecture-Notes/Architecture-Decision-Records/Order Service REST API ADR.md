@@ -26,7 +26,7 @@ For this system, the need of a better Object-Relational-Mapper (ORM) library, fo
 
 ## Decision
 
-It has been decided platform programming language used for this REST API of which Model-View-Controller source code architecture is needed is .NET Core. As it comes with available, maintainable and updated Entity-Framework Core as it's Object-Relational-Mapper (ORM) library, it also has it's enterprise high-level open-source SignalR, a web-socket library developed by Microsoft and available for client side applications & server-side applications.
+It has been decided that platform programming language used for this REST API of which Model-View-Controller source code architecture is needed is .NET Core. As it comes with available, maintainable and updated Entity-Framework Core as it's Object-Relational-Mapper (ORM) library, it also has it's enterprise high-level open-source SignalR, a web-socket library developed by Microsoft and available for client side applications & server-side applications.
 
 It also can be able to integrate it with enterprise service libraries like Apache Kafka or RabbitMQ without the needed of high learning exploration from the developers.
 
